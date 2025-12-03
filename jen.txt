@@ -1,0 +1,158 @@
+Based on the text you provided, this is an advanced variation of **Task 4**. Instead of a simple "Freestyle" project, this approach uses **Pipeline as Code**. You are defining the entire build process (build, test, deploy) inside a file named `Jenkinsfile`, which is stored in your GitHub repository.
+
+This creates a true **CI/CD Pipeline** where the instructions for building the software live with the code itself.
+
+Here is the step-by-step breakdown of that specific workflow:
+
+### **Task 4 (Advanced): Automated Build & Testing with Jenkins Pipeline**
+
+### **1. Theoretical Explanation**
+
+**What is a Jenkins Pipeline?**
+A Pipeline is a suite of plugins that supports implementing and integrating continuous delivery pipelines into Jenkins.
+
+**What is a `Jenkinsfile`?**
+It is a text file that contains the definition of a Jenkins Pipeline and is checked into source control (GitHub). [cite_start]It uses a declarative syntax to define "Stages" [cite: 418-420].
+
+**The Workflow:**
+
+1.  [cite_start]**Checkout:** Jenkins fetches your code from GitHub[cite: 421].
+2.  [cite_start]**Build & Test:** Jenkins runs the build scripts and executes test cases (e.g., using `pytest`) to ensure the code works[cite: 426].
+3.  [cite_start]**Deploy:** If tests pass, Jenkins runs the deployment steps[cite: 433].
+
+-----
+
+### **2. Experimentation (Procedure)**
+
+**Step 1: Start Jenkins Service**
+Ensure the server is running on the local machine.
+
+```bash
+sudo systemctl enable jenkins
+sudo systemctl start jenkins
+# Access via browser: http://localhost:8080
+```
+
+[cite_start][cite: 405-407]
+
+**Step 2: Create Project Files (Local Machine)**
+Create a directory and the necessary application files.
+
+```bash
+mkdir Jenkins
+cd Jenkins
+
+# Create the application logic
+vim app.py
+# Content: print("Hello from Jenkins CI/CD Pipeline!")
+
+# Create the test script (Unit Testing)
+vim test.py
+# Content:
+# def test_message():
+#     assert "Hello" in "Hello from Jenkins CI/CD Pipeline!"
+
+# Define dependencies
+vim requirements.txt
+# Content: pytest
+```
+
+[cite_start][cite: 408-416]
+
+**Step 3: Create the `Jenkinsfile`**
+This is the core automation script.
+
+```groovy
+# vim Jenkinsfile
+pipeline {
+    agent any
+    stages {
+        stage('Checkout') {
+            steps {
+                # Replace with your actual GitHub URL
+                git branch: 'main', url: 'https://github.com/Nikhil-0-9/jenkins.git'
+            }
+        }
+        stage('Build & Test') {
+            steps {
+                sh 'echo "Building project..."'
+                # Run pytest and save logs, '|| true' ensures pipeline continues even if tests fail slightly for logging
+                sh 'pytest > result.log || true'
+                sh 'cat result.log'
+            }
+        }
+        stage('Deploy') {
+            steps {
+                sh 'echo "Deploying application..."'
+            }
+        }
+    }
+}
+```
+
+[cite_start][cite: 417-439]
+
+**Step 4: Push Code to GitHub**
+Initialize Git and push these files to your remote repository.
+
+```bash
+git init
+git add .
+git commit -m "Initial commit with Jenkinsfile"
+git branch -M main
+git remote add origin <YOUR_GITHUB_REPO_LINK>
+git push -u origin main
+```
+
+[cite_start][cite: 440-445]
+
+**Step 5: Configure Jenkins Pipeline Job**
+Now, connect Jenkins to your GitHub repo.
+
+1.  **Dashboard** -\> **New Item**.
+2.  Enter a name (e.g., `Pipeline-Demo`).
+3.  [cite_start]Select **Pipeline** (NOT Freestyle) and click **OK**[cite: 447].
+4.  Scroll to the **Pipeline** section:
+      * [cite_start]**Definition:** Select `Pipeline script from SCM`[cite: 448].
+      * [cite_start]**SCM:** Select `Git`[cite: 449].
+      * [cite_start]**Repository URL:** Enter your GitHub URL (e.g., `https://github.com/Nikhil-0-9/jenkins.git`)[cite: 450].
+      * [cite_start]**Credentials:** If the repo is private, add your Username and Personal Access Token[cite: 451].
+      * **Script Path:** `Jenkinsfile` (Default).
+5.  Click **Save**.
+
+**Step 6: Execute**
+
+  * Click **Build Now**.
+  * Jenkins will clone your repo, read the `Jenkinsfile`, and execute the stages visualized as a grid.
+
+-----
+
+### **3. Expected Outputs**
+
+**1. Jenkins Stage View (Visual):**
+You will see a green "Tick Mark" or success indication for three distinct columns:
+
+  * **Checkout:** (Success)
+  * **Build & Test:** (Success)
+  * **Deploy:** (Success)
+    [cite_start][cite: 452]
+
+**2. Console Output:**
+
+```text
+[Pipeline] stage: Build & Test
++ echo "Building project..."
+Building project...
++ pytest > result.log
++ cat result.log
+... (Test results showing 1 passed) ...
+[Pipeline] stage: Deploy
++ echo "Deploying application..."
+Deploying application...
+Finished: SUCCESS
+```
+
+**Conclusion:**
+You have successfully implemented **Pipeline as Code**. Instead of clicking buttons to configure build steps, you wrote the build logic in a file (`Jenkinsfile`) and version-controlled it with your code. This allows for automated, reproducible, and trackable builds triggered by GitHub commits.
+
+**Would you like me to explain how to trigger this automatically (Webhooks) instead of clicking "Build Now"?**

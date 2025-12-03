@@ -1,0 +1,168 @@
+Question 2: Deploy a Dockerized application on a Kubernetes cluster
+Requirement: Create/analyze Pods, Deployments, Services. Explain orchestration and scaling.
+
+1. Theory: Analysis of Components
+Pod: The smallest unit in Kubernetes; encapsulates the application container.
+
+Deployment: Manages the Pods. It ensures the desired state (e.g., "Keep 2 replicas running"). If a Pod crashes, the Deployment replaces it. This is how Orchestration works.
+
+Service: Provides a stable network endpoint (IP/Port) to access the dynamic Pods.
+
+Scaling: Managed by the replicas field in the Deployment. Kubernetes automatically spins up or shuts down Pods to match this number.
+
+2. Execution Steps
+Step 1: Start Cluster
+
+Bash
+
+minikube start --driver=docker
+Step 2: Create Deployment Manifest (deployment.yaml)
+
+YAML
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flask-deployment
+spec:
+  replicas: 2               # SCALING: This controls number of copies
+  selector:
+    matchLabels:
+      app: flask-app
+  template:
+    metadata:
+      labels:
+        app: flask-app
+    spec:
+      containers:
+      - name: flask-container
+        image: nginx:alpine # Using nginx for simple demo availability
+        ports:
+        - containerPort: 80
+
+
+Step 3: Create Service Manifest (service.yaml)
+
+YAML
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: flask-service
+spec:
+  type: NodePort            # Exposes app outside the cluster
+  selector:
+    app: flask-app
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 80
+
+
+Step 4: Deploy and Verify
+
+Bash
+
+# Apply configurations
+kubectl apply -f deployment.yaml
+kubectl apply -f service.yaml
+
+# Check Scaling (Should see 2 pods)
+kubectl get pods
+
+# Check Orchestration (Delete a pod and watch it come back)
+kubectl delete pod <pod-name>
+kubectl get pods # You will see a new one terminating and a new one creating immediately
+3. Expected Output
+kubectl get pods: Lists 2 pods with status Running.
+
+minikube service flask-service --url: Returns a URL (e.g., http://192.168.49.2:31234). Accessing this shows the Nginx welcome
+
+
+
+
+
+
+
+
+
+
+
+
+
+8th
+cd ~/flask-app
+vim app.py
+from flask import Flask
+app = Flask(__name__)
+
+@app.route('/')
+def home():
+    return "Hello from Flask App running on Kubernetes! 🚀"
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5000)
+
+vim requirements.txt
+Flask==2.2.5
+Vim dockerfile
+FROM python:3.9-slim
+
+WORKDIR /app
+COPY . .
+
+RUN pip install -r requirements.txt
+
+EXPOSE 5000
+CMD ["python", "app.py"]
+
+minikube start
+
+eval $(minikube docker-env)
+
+docker build -t flask-k8s-app:1.0 .
+
+vim deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flask-deployment
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: flask-app
+  template:
+    metadata:
+      labels:
+        app: flask-app
+    spec:
+      containers:
+      - name: flask-app
+        image: flask-k8s-app:1.0   # Local image in Minikube
+        imagePullPolicy: Never      # <--- This line is REQUIRED for local images
+        ports:
+        - containerPort: 5000
+
+Vim service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: flask-service
+spec:
+  type: NodePort
+  selector:
+    app: flask-app
+  ports:
+  - protocol: TCP
+    port: 5000
+    targetPort: 5000
+    nodePort: 31001
+
+
+kubectl apply -f deployment.yaml
+kubectl apply -f service.yaml
+
+kubectl get pods
+
+minikube service flask-service
