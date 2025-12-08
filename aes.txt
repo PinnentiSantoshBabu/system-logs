@@ -1,0 +1,82 @@
+# --- AES TRANSFORMATIONS DEMO ---
+
+# 1. ADD ROUND KEY
+# Simple XOR of State and Key
+def add_round_key(state, key_schedule):
+    # State and Key are 4x4 matrices (lists of lists)
+    return [[state[r][c] ^ key_schedule[r][c] for c in range(4)] for r in range(4)]
+
+# 2. SUB BYTES
+# Normally uses a full 256-byte S-Box. We use a tiny dummy one for demonstration.
+# In an exam, you can explain: "I am using a simplified S-Box for valid logic."
+s_box = [0x63, 0x7C, 0x77, 0x7B, 0xF2, 0x6B, 0x6F, 0xC5, 
+         0x30, 0x01, 0x67, 0x2B, 0xFE, 0xD7, 0xAB, 0x76] # Just first 16 bytes of real S-Box
+
+def sub_bytes(state):
+    # Map every byte through S-Box
+    # Note: Real AES uses state val as index. Here we mod 16 to fit our dummy box.
+    return [[s_box[val % 16] for val in row] for row in state]
+
+# 3. SHIFT ROWS
+# Row 0: No shift, Row 1: Left 1, Row 2: Left 2, Row 3: Left 3
+def shift_rows(state):
+    new_state = []
+    new_state.append(state[0])             # Row 0
+    new_state.append(state[1][1:] + state[1][:1]) # Row 1
+    new_state.append(state[2][2:] + state[2][:2]) # Row 2
+    new_state.append(state[3][3:] + state[3][:3]) # Row 3
+    return new_state
+
+# 4. MIX COLUMNS
+# Real AES uses Matrix Multiplication in GF(2^8).
+# We simulate the mixing logic with XOR for simplicity (Educational).
+def mix_columns(state):
+    new_state = [[0]*4 for _ in range(4)]
+    for c in range(4):
+        # In real AES, this is complex multiplication.
+        # This simplification shows the concept: Column bits are mixed.
+        col = [state[r][c] for r in range(4)]
+        new_state[0][c] = col[1] ^ col[2] ^ col[3]
+        new_state[1][c] = col[0] ^ col[2] ^ col[3]
+        new_state[2][c] = col[0] ^ col[1] ^ col[3]
+        new_state[3][c] = col[0] ^ col[1] ^ col[2]
+    return new_state
+
+# --- DRIVER CODE ---
+# Helper to print matrix
+def print_state(label, state):
+    print(f"--- {label} ---")
+    for row in state:
+        print([hex(x) for x in row])
+
+if __name__ == "__main__":
+    # Dummy 128-bit Input (4x4 matrix of bytes)
+    state = [
+        [0x32, 0x88, 0x31, 0xE0],
+        [0x43, 0x5A, 0x31, 0x37],
+        [0xF6, 0x30, 0x98, 0x07],
+        [0xA8, 0x8D, 0xA2, 0x34]
+    ]
+    
+    # Dummy Round Key (Derived from main key in real AES)
+    round_key = [
+        [0x2B, 0x28, 0xAB, 0x09],
+        [0x7E, 0xAE, 0xF7, 0xCF],
+        [0x15, 0xD2, 0x15, 0x4F],
+        [0x16, 0xA6, 0x88, 0x3C]
+    ]
+
+    print_state("Original State", state)
+
+    # Simulation of ONE Round
+    state = sub_bytes(state)
+    print_state("After SubBytes", state)
+
+    state = shift_rows(state)
+    print_state("After ShiftRows", state)
+
+    state = mix_columns(state)
+    print_state("After MixColumns", state)
+
+    state = add_round_key(state, round_key)
+    print_state("After AddRoundKey", state)

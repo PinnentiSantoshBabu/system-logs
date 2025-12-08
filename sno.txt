@@ -1,0 +1,10 @@
+# 1. Create Rule
+sudo nano /etc/snort/rules/local.rules
+# Paste this line inside:
+alert icmp any any -> any any (msg:"Ping Detected"; sid:1000001;)
+
+# 2. Start Snort
+sudo snort -A console -q -c /etc/snort/snort.conf -i enp1s0
+
+# 3. Trigger Alert (New Terminal)
+ping -c 1 8.8.8.8

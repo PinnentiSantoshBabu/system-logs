@@ -1,0 +1,39 @@
+import random
+
+# 1. PUBLIC PARAMETERS (Agreed upon publicly)
+# In reality, p should be a huge prime (e.g., 2048 bits).
+# For the lab, we use small numbers for demonstration.
+p = 23  # A prime number
+g = 5   # A primitive root modulo p
+
+print(f"Public Parameters: p = {p}, g = {g}")
+
+# 2. PRIVATE KEYS (Kept Secret!)
+# Alice chooses 'a', Bob chooses 'b'
+a = random.randint(1, p-1)
+b = random.randint(1, p-1)
+
+print(f"\nAlice's Private Key (a): {a}")
+print(f"Bob's Private Key (b):   {b}")
+
+# 3. PUBLIC KEYS (Calculated and Exchanged)
+# Formula: Public = (g ^ Private) % p
+alice_public = pow(g, a, p)  # A
+bob_public   = pow(g, b, p)  # B
+
+print(f"\nAlice sends Public Key (A): {alice_public}")
+print(f"Bob sends Public Key (B):   {bob_public}")
+
+# 4. SHARED SECRET CALCULATION
+# Formula: Secret = (Received_Public ^ My_Private) % p
+alice_secret = pow(bob_public, a, p)  # Alice computes B^a % p
+bob_secret   = pow(alice_public, b, p)  # Bob computes A^b % p
+
+print(f"\nAlice calculates Shared Secret: {alice_secret}")
+print(f"Bob calculates Shared Secret:   {bob_secret}")
+
+# 5. VERIFICATION
+if alice_secret == bob_secret:
+    print("\nSuccess! Both parties share the same secret key.")
+else:
+    print("\nError! Keys do not match.")

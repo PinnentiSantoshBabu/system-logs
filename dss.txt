@@ -1,0 +1,102 @@
+import hashlib
+import random
+
+# 1. HELPER FUNCTIONS (Same as RSA experiment)
+def gcd(a, b):
+    while b != 0:
+        a, b = b, a % b
+    return a
+
+def mod_inverse(e, phi):
+    for d in range(3, phi):
+        if (d * e) % phi == 1:
+            return d
+    raise ValueError("Mod Inverse not found")
+
+def is_prime(n):
+    if n < 2: return False
+    for i in range(2, int(n**0.5) + 1):
+        if n % i == 0: return False
+    return True
+
+def generate_prime(min_val, max_val):
+    while True:
+        num = random.randint(min_val, max_val)
+        if is_prime(num): return num
+
+# 2. KEY GENERATION
+def generate_keys():
+    p = generate_prime(50, 200)
+    q = generate_prime(50, 200)
+    while p == q:
+        q = generate_prime(50, 200)
+        
+    n = p * q
+    phi = (p - 1) * (q - 1)
+    
+    e = random.randint(3, phi - 1)
+    while gcd(e, phi) != 1:
+        e = random.randint(3, phi - 1)
+        
+    d = mod_inverse(e, phi)
+    
+    # Public (e, n), Private (d, n)
+    return ((e, n), (d, n))
+
+# 3. HASH FUNCTION (Using simple built-in hashing)
+# In a real scenario, use hashlib.sha256()
+def get_message_hash(message):
+    # Convert string to a unique integer hash
+    # We use hashlib here to ensure it fits the lab requirement
+    digest = hashlib.sha256(message.encode()).hexdigest()
+    # Convert hex digest to a large integer for mathematical operations
+    return int(digest, 16)
+
+# 4. SIGNING (Sender uses PRIVATE KEY)
+def sign_message(message, private_key):
+    d, n = private_key
+    msg_hash = get_message_hash(message)
+    
+    # Logic: Signature = (Hash ^ d) % n
+    # Note: We reduce the hash first to ensure it is smaller than n
+    # In real RSA-PSS, padding handles this. Here we modulo n for simple demo.
+    reduced_hash = msg_hash % n
+    signature = pow(reduced_hash, d, n)
+    return signature
+
+# 5. VERIFICATION (Receiver uses PUBLIC KEY)
+def verify_signature(message, signature, public_key):
+    e, n = public_key
+    msg_hash = get_message_hash(message)
+    reduced_hash = msg_hash % n
+    
+    # Logic: Recovered_Hash = (Signature ^ e) % n
+    recovered_hash = pow(signature, e, n)
+    
+    return recovered_hash == reduced_hash
+
+# --- DRIVER CODE ---
+if __name__ == "__main__":
+    print("--- Digital Signature Standard (RSA-based) ---")
+    
+    # 1. Setup
+    public_key, private_key = generate_keys()
+    print(f"Public Key: {public_key}")
+    print(f"Private Key: {private_key}")
+    
+    # 2. Signing
+    message = "Hello World"
+    print(f"\nMessage: {message}")
+    
+    signature = sign_message(message, private_key)
+    print(f"Digital Signature: {signature}")
+    
+    # 3. Verification (Valid Case)
+    is_valid = verify_signature(message, signature, public_key)
+    print(f"Verification Result: {'Valid' if is_valid else 'Invalid'}")
+    
+    # 4. Verification (Tampered Case)
+    tampered_msg = "Hello World!" # Added '!'
+    print(f"\nTampered Message: {tampered_msg}")
+    is_valid_tampered = verify_signature(tampered_msg, signature, public_key)
+    print(f"Tampered Verification Result: {'Valid' if is_valid_tampered else 'Invalid'}")

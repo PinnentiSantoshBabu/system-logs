@@ -1,0 +1,90 @@
+import random
+import math
+
+# 1. HELPER FUNCTIONS
+def is_prime(number):
+    if number < 2: return False
+    for i in range(2, int(number**0.5) + 1):
+        if number % i == 0:
+            return False
+    return True
+
+def generate_prime(min_val, max_val):
+    while True:
+        num = random.randint(min_val, max_val)
+        if is_prime(num):
+            return num
+
+def mod_inverse(e, phi):
+    # Extended Euclidean Algorithm to find 'd'
+    # We need 'd' such that (d * e) % phi == 1
+    for d in range(3, phi):
+        if (d * e) % phi == 1:
+            return d
+    raise ValueError("Mod Inverse not found")
+
+# 2. KEY GENERATION
+def generate_keys():
+    # Step 1: Pick two Primes (Small range for demo)
+    p = generate_prime(50, 100)
+    q = generate_prime(50, 100)
+    while p == q: # Ensure they are distinct
+        q = generate_prime(50, 100)
+        
+    # Step 2: Calculate n
+    n = p * q
+    
+    # Step 3: Calculate phi(n)
+    phi = (p - 1) * (q - 1)
+    
+    # Step 4: Choose Public Key 'e'
+    # Must be coprime to phi
+    e = random.randint(3, phi - 1)
+    while math.gcd(e, phi) != 1:
+        e = random.randint(3, phi - 1)
+        
+    # Step 5: Calculate Private Key 'd'
+    d = mod_inverse(e, phi)
+    
+    # Return Keys: Public(e, n), Private(d, n)
+    return ((e, n), (d, n))
+
+# 3. ENCRYPTION & DECRYPTION
+# We use Python's built-in pow(base, exp, mod) for efficiency
+def encrypt(message_num, public_key):
+    e, n = public_key
+    # C = (M ^ e) % n
+    return pow(message_num, e, n)
+
+def decrypt(cipher_num, private_key):
+    d, n = private_key
+    # M = (C ^ d) % n
+    return pow(cipher_num, d, n)
+
+# --- DRIVER CODE ---
+if __name__ == "__main__":
+    print("--- RSA Implementation ---")
+    
+    # 1. Generate Keys
+    public_key, private_key = generate_keys()
+    print(f"Public Key (e, n):  {public_key}")
+    print(f"Private Key (d, n): {private_key}")
+    
+    # 2. Input Message (As a number for simplicity)
+    # Note: In real RSA, text is converted to numbers (ASCII)
+    message = 42
+    print(f"\nOriginal Message: {message}")
+    
+    # 3. Encrypt
+    cipher = encrypt(message, public_key)
+    print(f"Encrypted Cipher: {cipher}")
+    
+    # 4. Decrypt
+    decrypted_msg = decrypt(cipher, private_key)
+    print(f"Decrypted Message: {decrypted_msg}")
+    
+    # 5. Validation
+    if message == decrypted_msg:
+        print("\nSuccess! Message recovered.")
+    else:
+        print("\nError: Decryption failed.")

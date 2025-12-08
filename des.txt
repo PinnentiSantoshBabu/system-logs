@@ -1,0 +1,112 @@
+# Helper: XOR two strings of bits ('101')
+def xor(a, b):
+    return "".join('0' if x == y else '1' for x, y in zip(a, b))
+
+# Helper: Binary to Decimal and back
+def bin2dec(binary): return int(binary, 2)
+def dec2bin(num, length): return bin(num)[2:].zfill(length)
+
+# 1. PERMUTATION FUNCTION (Used for IP, Expansion, P-Box)
+def permute(bits, table):
+    return "".join(bits[i - 1] for i in table)
+
+# --- SIMPLIFIED TABLES (Easy to memorize) ---
+# Initial Permutation (8 bits -> 8 bits example)
+IP = [2, 6, 3, 1, 4, 8, 5, 7]
+IP_INV = [4, 1, 3, 5, 7, 2, 8, 6] 
+
+# Expansion (4 bits -> 8 bits)
+E_BOX = [4, 1, 2, 3, 2, 3, 4, 1]
+
+# S-Box (Maps 4 bits -> 2 bits). Rows=Outer bits, Cols=Inner bits
+# Simplified 4x4 matrix
+S_BOX = [
+    [1, 0, 3, 2],
+    [3, 2, 1, 0],
+    [0, 2, 1, 3],
+    [3, 1, 3, 2]
+]
+
+# P-Box (4 bits -> 4 bits)
+P_BOX = [2, 4, 3, 1]
+
+# 2. THE FEISTEL FUNCTION (F)
+def f_function(right_half, key):
+    # A. Expansion
+    expanded = permute(right_half, E_BOX)
+    
+    # B. XOR with Key
+    xored = xor(expanded, key)
+    
+    # C. S-Box Substitution (Split 8 bits into two 4-bit chunks)
+    # Using just one S-BOX for simplicity here
+    left_chunk = xored[:4]
+    right_chunk = xored[4:]
+    
+    def apply_sbox(bits):
+        row = bin2dec(bits[0] + bits[3]) # Outer bits
+        col = bin2dec(bits[1] + bits[2]) # Inner bits
+        val = S_BOX[row][col]
+        return dec2bin(val, 2) # S-box returns 2 bits
+        
+    s_output = apply_sbox(left_chunk) + apply_sbox(right_chunk)
+    
+    # D. P-Box Permutation
+    return permute(s_output, P_BOX)
+
+# 3. KEY GENERATION (Simplified)
+# Assume we just shift the key for round 2
+def generate_keys(main_key):
+    k1 = main_key
+    k2 = main_key[1:] + main_key[:1] # Left shift
+    return k1, k2
+
+# 4. MAIN DES LOGIC
+def des(text_bits, keys, mode='encrypt'):
+    # A. Initial Permutation
+    permuted = permute(text_bits, IP)
+    
+    # B. Split L and R (4 bits each for 8-bit block)
+    left = permuted[:4]
+    right = permuted[4:]
+    
+    # Decryption uses keys in reverse order
+    if mode == 'decrypt':
+        keys = keys[::-1]
+        
+    # C. Rounds (We do 2 rounds for demo)
+    for i in range(2):
+        old_left = left
+        old_right = right
+        
+        # New Left = Old Right
+        left = old_right
+        
+        # New Right = Old Left XOR F(Old Right, Key)
+        f_val = f_function(old_right, keys[i])
+        right = xor(old_left, f_val)
+        
+    # D. Final Swap (Standard DES practice)
+    combined = right + left
+    
+    # E. Inverse Initial Permutation
+    return permute(combined, IP_INV)
+
+# --- DRIVER CODE ---
+if __name__ == "__main__":
+    # 8-bit Block, 8-bit Key (Simplified for demo)
+    plaintext = "10101010" 
+    key = "11001100"
+    
+    # Generate Round Keys
+    k1, k2 = generate_keys(key)
+    
+    print(f"Plaintext:  {plaintext}")
+    
+    # Encrypt
+    cipher = des(plaintext, [k1, k2], 'encrypt')
+    print(f"Ciphertext: {cipher}")
+    
+    # Decrypt
+    decrypted = des(cipher, [k1, k2], 'decrypt')
+    print(f"Decrypted:  {decrypted}")

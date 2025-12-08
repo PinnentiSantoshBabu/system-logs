@@ -1,0 +1,83 @@
+import sys
+
+# 1. CAESAR CIPHER
+def caesar(text, shift, mode='encrypt'):
+    result = ""
+    if mode == 'decrypt': shift = -shift
+    for char in text:
+        if char.isalpha():
+            base = ord('A') if char.isupper() else ord('a')
+            # (char - base + shift) % 26 + base
+            result += chr((ord(char) - base + shift) % 26 + base)
+        else:
+            result += char
+    return result
+
+# 2. PLAYFAIR CIPHER
+def playfair(text, key, mode='encrypt'):
+    # Matrix Construction
+    key = key.upper().replace("J", "I") + "ABCDEFGHIKLMNOPQRSTUVWXYZ"
+    matrix = ""
+    for char in key:
+        if char not in matrix: matrix += char
+    
+    # Text Prep
+    text = text.upper().replace("J", "I").replace(" ", "")
+    if len(text) % 2 != 0: text += 'X'
+    
+    res = ""
+    direction = 1 if mode == 'encrypt' else -1
+    
+    for i in range(0, len(text), 2):
+        # Get positions
+        idx1 = matrix.index(text[i])
+        idx2 = matrix.index(text[i+1])
+        r1, c1 = divmod(idx1, 5)
+        r2, c2 = divmod(idx2, 5)
+        
+        if r1 == r2: # Row: Shift Left/Right
+            res += matrix[r1*5 + (c1 + direction)%5]
+            res += matrix[r2*5 + (c2 + direction)%5]
+        elif c1 == c2: # Col: Shift Up/Down
+            res += matrix[((r1 + direction)%5)*5 + c1]
+            res += matrix[((r2 + direction)%5)*5 + c2]
+        else: # Rectangle: Swap Cols
+            res += matrix[r1*5 + c2]
+            res += matrix[r2*5 + c1]
+    return res
+
+# 3. HILL CIPHER (2x2 Matrix Only)
+def hill(text, key_matrix):
+    # Pure Python Matrix Logic (No numpy)
+    text = text.upper().replace(" ", "")
+    if len(text) % 2 != 0: text += 'X'
+    
+    res = ""
+    for i in range(0, len(text), 2):
+        # Vector P = [p1, p2]
+        p1 = ord(text[i]) - 65
+        p2 = ord(text[i+1]) - 65
+        
+        # Multiply: C = Key * P
+        c1 = (key_matrix[0][0]*p1 + key_matrix[0][1]*p2) % 26
+        c2 = (key_matrix[1][0]*p1 + key_matrix[1][1]*p2) % 26
+        
+        res += chr(c1 + 65) + chr(c2 + 65)
+    return res
+
+# --- DRIVER CODE ---
+if __name__ == "__main__":
+    print("--- 1. Caesar Cipher ---")
+    msg = "HELLO"
+    c = caesar(msg, 3, 'encrypt')
+    print(f"Encrypted: {c}")
+    print(f"Decrypted: {caesar(c, 3, 'decrypt')}")
+    
+    print("\n--- 2. Playfair Cipher ---")
+    c = playfair("BALLOON", "MONARCHY", 'encrypt')
+    print(f"Encrypted: {c}")
+    print(f"Decrypted: {playfair(c, 'MONARCHY', 'decrypt')}")
+
+    print("\n--- 3. Hill Cipher (Enc Only) ---")
+    key = [[3, 3], [2, 5]]
+    print(f"Encrypted: {hill('HELP', key)}")

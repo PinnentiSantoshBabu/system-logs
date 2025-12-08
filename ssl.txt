@@ -1,0 +1,15 @@
+# 1. Generate CA
+openssl req -x509 -new -keyout ca.key -out ca.crt -days 365 -nodes
+
+# 2. Generate Server Key & CSR
+openssl genrsa -out server.key 2048
+openssl req -new -key server.key -out server.csr
+
+# 3. Sign Server Cert
+openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -out server.crt -CAcreateserial
+
+# 4. Run Server
+openssl s_server -cert server.crt -key server.key -accept 4443
+
+# 5. Run Client (New Terminal)
+openssl s_client -connect localhost:4443 -CAfile ca.crt
